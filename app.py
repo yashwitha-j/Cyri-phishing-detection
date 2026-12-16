@@ -10,7 +10,10 @@ from pydantic import BaseModel
 
 load_dotenv()
 app = Flask(__name__)
-llm = ChatGoogleGenerativeAI(model=os.getenv("GEMINI_MODEL"))
+llm = ChatGoogleGenerativeAI(
+    model="gemini-2.5-flash",
+    google_api_key=os.getenv("GOOGLE_API_KEY")
+)
 
 SAFETY_RULES = (
     "Never invent phone numbers, links or helplines. For banks say: "
