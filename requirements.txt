@@ -1,0 +1,11 @@
+
+Flask
+gunicorn
+opencv-python-headless
+numpy
+python-dotenv
+langchain-google-genai
+pydantic
+streamlit
+python-dotenv
+google-generativeai
