@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cyri</title>
+  <style>
+    body { font-family: Arial; max-width: 600px; margin: auto; padding: 20px; }
+    textarea, input { width: 100%; box-sizing: border-box; margin: 8px 0; padding: 8px; }
+    button { padding: 8px 16px; }
+    pre { white-space: pre-wrap; border: 1px solid #ccc; padding: 10px; }
+  </style>
+</head>
+<body>
+  <h1>Cyri</h1>
+  <p>Do not enter passwords or OTPs. Results are guidance, not a guarantee.</p>
+
+  <select id="lang">
+    <option>English</option><option>Hindi</option><option>Kannada</option>
+  </select>
+
+  <textarea id="text" rows="6" placeholder="Paste suspicious message"></textarea>
+  <button onclick="checkText()">Check message</button>
+
+  <input type="file" id="qr" accept="image/*">
+  <button onclick="checkQR()">Check QR code</button>
+
+  <pre id="out"></pre>
+
+  <input id="q" placeholder="Ask a follow-up question">
+  <button onclick="ask()">Ask</button>
+  <button onclick="quick('I already clicked the link. What next?')">I already clicked the link</button>
+  <pre id="answer"></pre>
+
+  <script>
+    let last = "";
+    const el = id => document.getElementById(id);
+
+    async function send(url, options, box) {
+      box.textContent = "Checking...";
+      try {
+        const res = await fetch(url, options);
+        return await res.json();
+      } catch {
+        box.textContent = "Something went wrong. Look at the VS Code terminal.";
+      }
+    }
+
+    const asJson = data => ({
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    });
+
+    function show(r) {
+      if (!r) return;
+      if (r.error) { el("out").textContent = r.error; return; }
+      last = (r.decoded ? "QR link: " + r.decoded + "\n" : "") +
+        "Result: " + r.category + "\n- " + r.reasons.join("\n- ") +
+        "\nNext step: " + r.next_step;
+      el("out").textContent = last;
+    }
+
+    async function checkText() {
+      show(await send("/check-text", asJson({ text: el("text").value, language: el("lang").value }), el("out")));
+    }
+
+    async function checkQR() {
+      const form = new FormData();
+      if (el("qr").files[0]) form.append("qr", el("qr").files[0]);
+      form.append("language", el("lang").value);
+      show(await send("/check-qr", { method: "POST", body: form }, el("out")));
+    }
+
+    async function ask() {
+      const r = await send("/ask", asJson({ question: el("q").value, context: last, language: el("lang").value }), el("answer"));
+      if (r) el("answer").textContent = r.answer;
+    }
+
+    function quick(q) { el("q").value = q; ask(); }
+  </script>
+</body>
+</html>
